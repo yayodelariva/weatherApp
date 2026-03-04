@@ -18,7 +18,7 @@
         </div>
         <div class="formContainer">
           <div class="formWrapper">
-            <form action="#">
+            <form>
               <input
                 id="city"
                 type="text"
@@ -75,6 +75,19 @@
             </div>
           </div>
         </div>
+        <!-- Landmark Section -->
+        <div class="landmarkSection" style="display: none">
+          <div class="landmarkLoader">
+            <div class="landmarkSpinner"></div>
+            <p>Finding top landmark...</p>
+          </div>
+          <div class="landmarkContent">
+            <h3 class="landmarkTitle">📍 Must-See Landmark</h3>
+            <img class="landmarkImg" src="#" alt="" style="display: none" />
+            <div class="landmarkName"></div>
+            <div class="landmarkDesc"></div>
+          </div>
+        </div>
         <div class="footer">
           Powered by
           <a href="https://www.weatherapi.com/" title="Free Weather API"
@@ -84,6 +97,6 @@
       </div>
     </div>
 
-    <script src="script.js"></script>
+    <script type="module" src="script.js"></script>
   </body>
 </html>

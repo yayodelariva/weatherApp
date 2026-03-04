@@ -134,6 +134,109 @@ body {
   color: #f0e9c1;
 }
 
+.landmarkSection {
+  flex-direction: column;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  margin: 20px auto;
+  padding: 20px;
+  max-width: 460px;
+  width: 90%;
+  color: white;
+  text-align: center;
+}
+
+.landmarkLoader {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.landmarkSpinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.landmarkContent {
+  width: 100%;
+}
+
+.landmarkTitle {
+  font-size: 1rem;
+  font-weight: 600;
+  opacity: 0.75;
+  margin-bottom: 10px;
+  letter-spacing: 0.05em;
+}
+
+.landmarkImg {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.landmarkName {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.landmarkDesc {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+.autocompleteList {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.97);
+  border-radius: 0 0 10px 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.autocompleteList li {
+  padding: 10px 16px;
+  font-size: 0.9rem;
+  color: #333;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  transition: background 0.15s;
+}
+
+.autocompleteList li:last-child {
+  border-bottom: none;
+}
+.autocompleteList li:hover,
+.autocompleteList li.active {
+  background: rgba(0, 120, 255, 0.1);
+  color: #0057cc;
+}
+
 /* temp slider */
 
 .switch {
