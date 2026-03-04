@@ -1,131 +1,154 @@
+// ─── Imports ──────────────────────────────────────────────────────────────────
+
 import { initAutocomplete } from "./autocomplete.js";
 import { fetchLandmark, clearLandmark } from "./landmark.js";
 
-const bgImg = document.querySelector(".bgImgDefault");
-const submitBtn = document.querySelector(".submitBtn");
-const tempSlider = document.querySelector("#tempSlider");
-const citySelect = document.querySelector("#city");
-const localTimeContainer = document.querySelector(".localtimeContainer");
-const currentDayTempImg = document.querySelector(".currentDayTempImg");
-const currentDayTempText = document.querySelector(".currentDayTempText");
-const currentDayMaxTempText = document.querySelector(".currentDayMaxTempText");
-const currentDayMinTempText = document.querySelector(".currentDayMinTempText");
-const day2Name = document.querySelector(".day2Name");
-const day2TempImg = document.querySelector(".day2TempImg");
-const day2TempText = document.querySelector(".day2TempText");
-const day3Name = document.querySelector(".day3Name");
-const day3TempImg = document.querySelector(".day3TempImg");
-const day3TempText = document.querySelector(".day3TempText");
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const WEATHER_API_URL = "https://api.weatherapi.com/v1/forecast.json";
+const WEATHER_API_KEY = "b69280c1a0ad4c0a94b21722241405";
+const DAYS_OF_WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+// ─── DOM References ───────────────────────────────────────────────────────────
+
+const el = {
+  bg:             document.querySelector(".bgImgDefault"),
+  form:           document.querySelector("form"),
+  tempSlider:     document.querySelector("#tempSlider"),
+  cityInput:      document.querySelector("#city"),
+
+  infoWrapper:    document.querySelector(".infoWrapper"),
+  forecastWrapper:document.querySelector(".forecastWrapper"),
+
+  cityName:       document.querySelector(".cityName"),
+  regionCountry:  document.querySelector(".regionAndCountry"),
+  localTime:      document.querySelector(".localtimeContainer"),
+
+  currentIcon:    document.querySelector(".currentDayTempImg"),
+  currentTemp:    document.querySelector(".currentDayTempText"),
+  maxTemp:        document.querySelector(".currentDayMaxTempText"),
+  minTemp:        document.querySelector(".currentDayMinTempText"),
+
+  day2Name:       document.querySelector(".day2Name"),
+  day2Icon:       document.querySelector(".day2TempImg"),
+  day2Temp:       document.querySelector(".day2TempText"),
+
+  day3Name:       document.querySelector(".day3Name"),
+  day3Icon:       document.querySelector(".day3TempImg"),
+  day3Temp:       document.querySelector(".day3TempText"),
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
 
 let weatherData = null;
-let nextday, nextday2;
 
-initAutocomplete(citySelect, () => {
-  clearVars();
-  getTemp();
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+// Remove leftover background classes on first load
+el.bg.classList.remove("bgImgCold", "bgImgHot");
+
+// Wire up autocomplete — triggers a full search on city selection
+initAutocomplete(el.cityInput, handleSearch);
+
+// Prevent form submission from reloading the page
+el.form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  handleSearch();
 });
 
-async function getTemp() {
+// Re-render temperatures in the new unit whenever the toggle changes
+el.tempSlider.addEventListener("change", () => renderTemperatures(weatherData));
+
+// ─── Search Handler ───────────────────────────────────────────────────────────
+
+function handleSearch() {
+  const city = el.cityInput.value.trim();
+  if (!city) return;
+
+  resetUI();
+  loadWeather(city);
+}
+
+// ─── Weather API ──────────────────────────────────────────────────────────────
+
+async function loadWeather(city) {
   try {
-    const weatherApi =
-      "https://api.weatherapi.com/v1/forecast.json?key=b69280c1a0ad4c0a94b21722241405&days=3&q=";
-    const response = await fetch(weatherApi + citySelect.value, {
-      mode: "cors",
-    });
-    if (!response.ok) throw new Error("Network response was not ok.");
+    const url = `${WEATHER_API_URL}?key=${WEATHER_API_KEY}&days=3&q=${encodeURIComponent(city)}`;
+    const response = await fetch(url, { mode: "cors" });
+
+    if (!response.ok) throw new Error(`Weather API responded with status ${response.status}`);
+
     const data = await response.json();
     weatherData = data;
 
-    const localDate = new Date(data.location.localtime);
-    const weekday = localDate.getDay();
-    const days = [
-      "Sunday",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-    ];
-    nextday = days[(weekday + 1) % 7];
-    nextday2 = days[(weekday + 2) % 7];
-
-    updateUI(data);
-    fetchLandmark(citySelect.value);
+    renderWeather(data);
+    fetchLandmark(city);
   } catch (error) {
-    console.error("Error fetching weather:", error);
+    console.error("Failed to load weather data:", error);
   }
 }
 
-function updateUI(data) {
-  document.querySelector(".infoWrapper").style.display = "flex";
-  document.querySelector(".forecastWrapper").style.display = "flex";
-  document.querySelector(".cityName").textContent = data.location.name;
-  document.querySelector(".regionAndCountry").textContent =
-    data.location.region + ", " + data.location.country;
-  localTimeContainer.innerText = data.location.localtime;
+// ─── Rendering ────────────────────────────────────────────────────────────────
 
-  if (data.current.is_day === 1) {
-    bgImg.classList.remove("bgImgDefault", "bgImgCold");
-    bgImg.classList.add("bgImgHot");
-  } else {
-    bgImg.classList.remove("bgImgDefault", "bgImgHot");
-    bgImg.classList.add("bgImgCold");
-  }
+function renderWeather(data) {
+  const { location, current, forecast } = data;
 
-  currentDayTempImg.src = "https:" + data.current.condition.icon;
-  day2Name.textContent = nextday;
-  day3Name.textContent = nextday2;
-  day2TempImg.src = "https:" + data.forecast.forecastday[1].day.condition.icon;
-  day3TempImg.src = "https:" + data.forecast.forecastday[2].day.condition.icon;
-  toggleTemp(data);
+  // Derive the next two day names from the local time at the searched city
+  const localDate = new Date(location.localtime);
+  const todayIndex = localDate.getDay();
+  el.day2Name.textContent = DAYS_OF_WEEK[(todayIndex + 1) % 7];
+  el.day3Name.textContent = DAYS_OF_WEEK[(todayIndex + 2) % 7];
+
+  // Location info
+  el.cityName.textContent = location.name;
+  el.regionCountry.textContent = `${location.region}, ${location.country}`;
+  el.localTime.textContent = location.localtime;
+
+  // Background reflects day/night at the searched city
+  const isDay = current.is_day === 1;
+  el.bg.classList.remove("bgImgDefault", "bgImgHot", "bgImgCold");
+  el.bg.classList.add(isDay ? "bgImgHot" : "bgImgCold");
+
+  // Weather icons
+  el.currentIcon.src = `https:${current.condition.icon}`;
+  el.day2Icon.src    = `https:${forecast.forecastday[1].day.condition.icon}`;
+  el.day3Icon.src    = `https:${forecast.forecastday[2].day.condition.icon}`;
+
+  // Show the panels
+  el.infoWrapper.style.display = "flex";
+  el.forecastWrapper.style.display = "flex";
+
+  renderTemperatures(data);
 }
 
-function clearVars() {
-  currentDayMaxTempText.innerText = "";
-  currentDayMinTempText.innerText = "";
-  currentDayTempText.innerText = "";
-  localTimeContainer.innerText = "";
+function renderTemperatures(data) {
+  if (!data) return;
+
+  const { current, forecast } = data;
+  const useFahrenheit = el.tempSlider.checked;
+  const unit = useFahrenheit ? "°F" : "°C";
+
+  // Pick the right temperature fields based on the toggle
+  const currentTemp = useFahrenheit ? current.temp_f              : current.temp_c;
+  const maxTemp     = useFahrenheit ? forecast.forecastday[0].day.maxtemp_f : forecast.forecastday[0].day.maxtemp_c;
+  const minTemp     = useFahrenheit ? forecast.forecastday[0].day.mintemp_f : forecast.forecastday[0].day.mintemp_c;
+  const day2Avg     = useFahrenheit ? forecast.forecastday[1].day.avgtemp_f : forecast.forecastday[1].day.avgtemp_c;
+  const day3Avg     = useFahrenheit ? forecast.forecastday[2].day.avgtemp_f : forecast.forecastday[2].day.avgtemp_c;
+
+  el.currentTemp.textContent = `${currentTemp}${unit}`;
+  el.maxTemp.textContent     = `Max temp.: ${maxTemp}${unit}`;
+  el.minTemp.textContent     = `Min temp.: ${minTemp}${unit}`;
+  el.day2Temp.textContent    = `Avg temp.: ${day2Avg}${unit}`;
+  el.day3Temp.textContent    = `Avg temp.: ${day3Avg}${unit}`;
+}
+
+// ─── UI Helpers ───────────────────────────────────────────────────────────────
+
+// Clears all displayed data before a new search
+function resetUI() {
+  el.currentTemp.textContent = "";
+  el.maxTemp.textContent     = "";
+  el.minTemp.textContent     = "";
+  el.localTime.textContent   = "";
   clearLandmark();
 }
-
-function toggleTemp(data) {
-  if (!data) return;
-  if (tempSlider.checked) {
-    currentDayTempText.textContent = data.current.temp_f + "°F";
-    currentDayMaxTempText.textContent =
-      "Max temp.: " + data.forecast.forecastday[0].day.maxtemp_f + "°F";
-    currentDayMinTempText.textContent =
-      "Min temp.: " + data.forecast.forecastday[0].day.mintemp_f + "°F";
-    day2TempText.textContent =
-      "Avg temp.: " + data.forecast.forecastday[1].day.avgtemp_f + "°F";
-    day3TempText.textContent =
-      "Avg temp.: " + data.forecast.forecastday[2].day.avgtemp_f + "°F";
-  } else {
-    currentDayTempText.textContent = data.current.temp_c + "°C";
-    currentDayMaxTempText.textContent =
-      "Max temp.: " + data.forecast.forecastday[0].day.maxtemp_c + "°C";
-    currentDayMinTempText.textContent =
-      "Min temp.: " + data.forecast.forecastday[0].day.mintemp_c + "°C";
-    day2TempText.textContent =
-      "Avg temp.: " + data.forecast.forecastday[1].day.avgtemp_c + "°C";
-    day3TempText.textContent =
-      "Avg temp.: " + data.forecast.forecastday[2].day.avgtemp_c + "°C";
-  }
-}
-
-const form = document.querySelector("form");
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  clearVars();
-  getTemp();
-});
-
-submitBtn.addEventListener("click", (e) => {
-  e.preventDefault();
-  clearVars();
-  getTemp();
-});
-
-tempSlider.addEventListener("change", () => toggleTemp(weatherData));
-bgImg.classList.remove("bgImgCold", "bgImgHot");
