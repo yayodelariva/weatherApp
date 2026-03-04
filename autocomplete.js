@@ -29,7 +29,10 @@ export function initAutocomplete(inputEl, onSelect) {
       return;
     }
 
-    debounceTimer = setTimeout(() => populateDropdown(query, dropdown, inputEl, onSelect), DEBOUNCE_DELAY_MS);
+    debounceTimer = setTimeout(
+      () => populateDropdown(query, dropdown, inputEl, onSelect),
+      DEBOUNCE_DELAY_MS
+    );
   });
 
   inputEl.addEventListener("keydown", (e) => {
@@ -68,7 +71,9 @@ async function populateDropdown(query, dropdown, inputEl, onSelect) {
 
     closeDropdown(dropdown);
     uniquePlaces.forEach((place) => {
-      dropdown.appendChild(createDropdownItem(place, dropdown, inputEl, onSelect));
+      dropdown.appendChild(
+        createDropdownItem(place, dropdown, inputEl, onSelect)
+      );
     });
   } catch (err) {
     console.error("Autocomplete fetch failed:", err);
@@ -88,7 +93,8 @@ async function fetchCitySuggestions(query) {
     headers: { "Accept-Language": "en" },
   });
 
-  if (!response.ok) throw new Error(`Nominatim responded with status ${response.status}`);
+  if (!response.ok)
+    throw new Error(`Nominatim responded with status ${response.status}`);
 
   return response.json();
 }
@@ -99,10 +105,14 @@ async function fetchCitySuggestions(query) {
  * Extracts a human-readable label and a plain city value from a Nominatim result.
  */
 function parsePlaceData(place) {
-  const city    = place.address.city || place.address.town || place.address.village || place.name;
-  const state   = place.address.state   || "";
+  const city =
+    place.address.city ||
+    place.address.town ||
+    place.address.village ||
+    place.name;
+  const state = place.address.state || "";
   const country = place.address.country || "";
-  const label   = [city, state, country].filter(Boolean).join(", ");
+  const label = [city, state, country].filter(Boolean).join(", ");
 
   return { city, label };
 }
@@ -146,14 +156,14 @@ function createDropdownItem(place, dropdown, inputEl, onSelect) {
 // ─── Keyboard Navigation ──────────────────────────────────────────────────────
 
 function handleKeyboardNavigation(e, dropdown, inputEl, onSelect) {
-  const items  = [...dropdown.querySelectorAll("li")];
+  const items = [...dropdown.querySelectorAll("li")];
   const active = dropdown.querySelector("li.active");
 
   const keyActions = {
-    ArrowDown:  () => moveActiveItem(items, active, +1),
-    ArrowUp:    () => moveActiveItem(items, active, -1),
-    Enter:      () => selectActiveItem(active, dropdown, inputEl, onSelect),
-    Escape:     () => closeDropdown(dropdown),
+    ArrowDown: () => moveActiveItem(items, active, +1),
+    ArrowUp: () => moveActiveItem(items, active, -1),
+    Enter: () => selectActiveItem(active, dropdown, inputEl, onSelect),
+    Escape: () => closeDropdown(dropdown),
   };
 
   const action = keyActions[e.key];

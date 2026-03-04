@@ -1,6 +1,6 @@
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const WIKI_SEARCH_URL  = "https://en.wikipedia.org/w/api.php";
+const WIKI_SEARCH_URL = "https://en.wikipedia.org/w/api.php";
 const WIKI_SUMMARY_URL = "https://en.wikipedia.org/api/rest_v1/page/summary";
 const DESCRIPTION_SENTENCE_COUNT = 3;
 const THUMBNAIL_WIDTH_PX = 600;
@@ -9,10 +9,10 @@ const THUMBNAIL_WIDTH_PX = 600;
 
 const el = {
   section: document.querySelector(".landmarkSection"),
-  loader:  document.querySelector(".landmarkLoader"),
-  img:     document.querySelector(".landmarkImg"),
-  name:    document.querySelector(".landmarkName"),
-  desc:    document.querySelector(".landmarkDesc"),
+  loader: document.querySelector(".landmarkLoader"),
+  img: document.querySelector(".landmarkImg"),
+  name: document.querySelector(".landmarkName"),
+  desc: document.querySelector(".landmarkDesc"),
 };
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -27,8 +27,8 @@ export async function fetchLandmark(city) {
   showLoadingState();
 
   try {
-    const pageTitle  = await searchLandmarkTitle(city);
-    const summary    = await fetchWikipediaSummary(pageTitle);
+    const pageTitle = await searchLandmarkTitle(city);
+    const summary = await fetchWikipediaSummary(pageTitle);
 
     renderLandmark(summary);
   } catch (error) {
@@ -55,16 +55,17 @@ export function clearLandmark() {
  */
 async function searchLandmarkTitle(city) {
   const params = new URLSearchParams({
-    action:   "query",
-    list:     "search",
+    action: "query",
+    list: "search",
     srsearch: `famous landmark ${city}`,
-    srlimit:  1,
-    format:   "json",
-    origin:   "*",
+    srlimit: 1,
+    format: "json",
+    origin: "*",
   });
 
   const response = await fetch(`${WIKI_SEARCH_URL}?${params}`);
-  if (!response.ok) throw new Error(`Wikipedia search failed with status ${response.status}`);
+  if (!response.ok)
+    throw new Error(`Wikipedia search failed with status ${response.status}`);
 
   const data = await response.json();
   const topResult = data.query.search[0];
@@ -84,7 +85,8 @@ async function fetchWikipediaSummary(pageTitle) {
   const encodedTitle = encodeURIComponent(pageTitle.replace(/ /g, "_"));
   const response = await fetch(`${WIKI_SUMMARY_URL}/${encodedTitle}`);
 
-  if (!response.ok) throw new Error(`Wikipedia summary failed with status ${response.status}`);
+  if (!response.ok)
+    throw new Error(`Wikipedia summary failed with status ${response.status}`);
 
   return response.json();
 }
@@ -93,16 +95,19 @@ async function fetchWikipediaSummary(pageTitle) {
 
 function showLoadingState() {
   el.section.style.display = "flex";
-  el.loader.style.display  = "flex";
-  el.img.style.display     = "none";
-  el.name.textContent      = "";
-  el.desc.textContent      = "";
+  el.loader.style.display = "flex";
+  el.img.style.display = "none";
+  el.name.textContent = "";
+  el.desc.textContent = "";
 }
 
 function renderLandmark(summary) {
   el.loader.style.display = "none";
-  el.name.textContent     = summary.title;
-  el.desc.textContent     = extractFirstSentences(summary.extract, DESCRIPTION_SENTENCE_COUNT);
+  el.name.textContent = summary.title;
+  el.desc.textContent = extractFirstSentences(
+    summary.extract,
+    DESCRIPTION_SENTENCE_COUNT
+  );
 
   if (summary.thumbnail?.source) {
     loadThumbnail(summary.thumbnail.source, summary.title);
@@ -111,8 +116,8 @@ function renderLandmark(summary) {
 
 function renderError() {
   el.loader.style.display = "none";
-  el.name.textContent     = "Landmark info unavailable";
-  el.desc.textContent     = "Could not load landmark data for this location.";
+  el.name.textContent = "Landmark info unavailable";
+  el.desc.textContent = "Could not load landmark data for this location.";
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -126,10 +131,13 @@ function renderError() {
  */
 function loadThumbnail(originalSrc, altText) {
   // Wikipedia thumbnails follow the pattern /NNpx-filename — swap in a wider size
-  const highResSrc = originalSrc.replace(/\/\d+px-/, `/${THUMBNAIL_WIDTH_PX}px-`);
+  const highResSrc = originalSrc.replace(
+    /\/\d+px-/,
+    `/${THUMBNAIL_WIDTH_PX}px-`
+  );
 
-  el.img.alt     = altText;
-  el.img.src     = highResSrc;
+  el.img.alt = altText;
+  el.img.src = highResSrc;
   el.img.style.display = "block";
   el.img.onerror = () => {
     // High-res version doesn't exist for this image — use the original
